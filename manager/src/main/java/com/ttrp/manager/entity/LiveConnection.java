@@ -4,13 +4,13 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "games")
+@Table(name = "live_connections")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Game {
+public class LiveConnection {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -18,6 +18,6 @@ public class Game {
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "game_owner_id", nullable = false)
-    private User gameOwner;
+    @JoinColumn(name = "live_connection_owner_id", nullable = false)
+    private User liveConnectionOwner;
 }

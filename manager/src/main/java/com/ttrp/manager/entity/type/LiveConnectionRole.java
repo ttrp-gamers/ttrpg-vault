@@ -1,6 +1,6 @@
 package com.ttrp.manager.entity.type;
 
-public enum GameRole {
+public enum LiveConnectionRole {
     GAME_MASTER,
     PLAYER
 }
