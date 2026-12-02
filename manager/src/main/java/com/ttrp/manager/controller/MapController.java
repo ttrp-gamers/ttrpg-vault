@@ -3,6 +3,7 @@ package com.ttrp.manager.controller;
 import com.ttrp.manager.dto.map.request.MapObjectRequest;
 import com.ttrp.manager.dto.map.request.MapRequest;
 import com.ttrp.manager.entity.User;
+import com.ttrp.manager.entity.map.ObjectCategory;
 import com.ttrp.manager.helper.CurrentUser;
 import com.ttrp.manager.helper.authentication.UserIdentity;
 import com.ttrp.manager.helper.authentication.annotation.IsRegisteredUser;
@@ -25,6 +26,12 @@ public class MapController {
     public ResponseEntity<?> createMap(@RequestBody MapRequest mapRequest, @CurrentUser UserIdentity activeUser
     ){
         this.mapService.createMap(mapRequest, activeUser);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{mapId}")
+    public ResponseEntity<?> deleteMap(@PathVariable Long mapId, @CurrentUser UserIdentity activeUser) {
+        this.mapService.deleteMap(mapId, activeUser);
         return ResponseEntity.noContent().build();
     }
 
@@ -76,10 +83,13 @@ public class MapController {
     }
 
     @PostMapping("/import/obj")
-    public ResponseEntity<?> importObject(@CurrentUser UserIdentity activeUser, @RequestParam("file") MultipartFile file,
-                                          @RequestParam(value = "name", required = false) String name
-    ){
-        mapService.importMapObject(file, name ,activeUser);
+    public ResponseEntity<?> importObject(
+            @CurrentUser UserIdentity activeUser,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "category", defaultValue = "OTHER") ObjectCategory category
+    ) {
+        mapService.importMapObject(file, name, category, activeUser);
         return ResponseEntity.noContent().build();
     }
 

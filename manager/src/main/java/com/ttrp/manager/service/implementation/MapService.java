@@ -10,6 +10,7 @@ import com.ttrp.manager.entity.User;
 import com.ttrp.manager.entity.map.Asset;
 import com.ttrp.manager.entity.map.Map;
 import com.ttrp.manager.entity.map.MapObject;
+import com.ttrp.manager.entity.map.ObjectCategory;
 import com.ttrp.manager.helper.authentication.UserIdentity;
 import com.ttrp.manager.mapper.EntityToDto.AssetsResponseMapper;
 import com.ttrp.manager.mapper.EntityToDto.MapObjectMapper;
@@ -22,8 +23,10 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -54,13 +57,19 @@ public class MapService implements IMapService {
                 .orElseThrow(() ->
                         new EntityNotFoundException("User not found - ID: " + activeUser.id())
                 );
+
+        String mapName = mapRequest.mapName().trim();
+        if (mapRepository.existsByNameAndOwnerId(mapName, activeUser.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already have a map with this name.");
+        }
+
         Asset background = this.assetRepository.findById(mapRequest.backgroundId())
                 .orElseThrow(() ->
                 new EntityNotFoundException("Asset not found - ID: " + mapRequest.backgroundId())
         );
         String webBackgroundPath = background.getAssetPath();
         Map map = Map.builder()
-                .name(mapRequest.mapName())
+                .name(mapName)
                 .backgroundPath(webBackgroundPath)
                 .owner(user)
                 .build();
@@ -88,6 +97,18 @@ public class MapService implements IMapService {
                 .toList();
     }
 
+
+    @Override
+    @Transactional
+    public void deleteMap(Long mapId, UserIdentity activeUser) {
+        Map map = mapRepository.findById(mapId)
+                .orElseThrow(() -> new EntityNotFoundException("Map not found - ID: " + mapId));
+        if (!map.getOwner().getId().equals(activeUser.id())) {
+            throw new SecurityException("User is not authorized to delete this map.");
+        }
+        mapRepository.delete(map);
+    }
+
     @Override
     @Transactional
     public void saveMapObjectsState(MapObjectRequest mapObjectReq, UserIdentity userIdentity){
@@ -107,6 +128,8 @@ public class MapService implements IMapService {
                     .asset(asset)
                     .gridX(item.gridX())
                     .gridY(item.gridY())
+                    .width(item.widthInCells() != null ? item.widthInCells() : 1)
+                    .height(item.heightInCells() != null ? item.heightInCells() : 1)
                     .build();
 
             mapObjectsToSave.add(mapObject);
@@ -125,15 +148,18 @@ public class MapService implements IMapService {
         return assetRepository.findAll();
     }
 
+
     @Override
     public void importMapBackground(MultipartFile background, String displayName, UserIdentity activeUser) {
-        saveAssetFile(background, displayName,"maps" , "BACKGROUND", activeUser);
+        saveAssetFile(background, displayName, "maps", "BACKGROUND", null, activeUser);
     }
 
     @Override
-    public void importMapObject(MultipartFile background, String displayName, UserIdentity activeUser) {
-        saveAssetFile(background, displayName,"objects" , "OBJECT", activeUser);
+
+    public void importMapObject(MultipartFile file, String displayName, ObjectCategory objectCategory, UserIdentity activeUser) {
+        saveAssetFile(file, displayName, "objects", "OBJECT", objectCategory, activeUser);
     }
+
 
     @Override
     public List<AssetResponse> getBackgrounds(UserIdentity activeUser) {
@@ -145,9 +171,10 @@ public class MapService implements IMapService {
         return this.assetsResponseMapper.toAssetsReponse(this.assetRepository.getAllByCategory(activeUser.id(), "OBJECT"));
     }
 
-    public void saveAssetFile(MultipartFile file, String displayName, String subDir, String category, UserIdentity activeUser) {
+    public void saveAssetFile(MultipartFile file, String displayName, String subDir, String category,
+                              ObjectCategory objectCategory, UserIdentity activeUser) {
         String contentType = file.getContentType();
-        String fileName = file.getOriginalFilename();
+        String fileName = Paths.get(file.getOriginalFilename()).getFileName().toString();
         if (contentType == null || !contentType.startsWith("image/")) {
             throw new IllegalArgumentException("Only image files (PNG, JPG, WebP) are allowed.");
         }
@@ -172,6 +199,7 @@ public class MapService implements IMapService {
                     .name(displayName)
                     .assetPath(webPath)
                     .category(category)
+                    .objectCategory(objectCategory)
                     .owner(user)
                     .build();
             this.assetRepository.save(asset);

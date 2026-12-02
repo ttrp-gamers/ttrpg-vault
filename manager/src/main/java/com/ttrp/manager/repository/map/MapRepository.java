@@ -15,6 +15,8 @@ public interface MapRepository extends JpaRepository<Map, Long> {
 
     Optional<Map> findByNameAndOwnerId(String name, Long ownerId);
 
+    boolean existsByNameAndOwnerId(String name, Long ownerId);
+
 }
 
 
