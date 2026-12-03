@@ -16,18 +16,21 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class MonsterService implements IMonsterService {
     private final MonsterRepository monsterRepository;
     private final UserRepository userRepository;
+    private final TokenImageService tokenImageService;
 
     @Override
     @Transactional
     public MonsterResponse createMonster(Long userId, MonsterRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        tokenImageService.validateTokenUrl(request.tokenUrl(), userId);
         Monster monster = new Monster();
         monster.setUser(user);
         apply(monster, request);
@@ -50,9 +53,15 @@ public class MonsterService implements IMonsterService {
     public MonsterResponse updateMonster(Long userId, Long monsterId, MonsterRequest request) {
         Monster monster = monsterRepository.findByIdAndUserId(monsterId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Monster not found"));
+        tokenImageService.validateTokenUrl(request.tokenUrl(), userId);
+        String oldTokenUrl = monster.getTokenUrl();
         apply(monster, request);
         monster.setUpdatedAt(Instant.now());
-        return toResponse(monsterRepository.save(monster));
+        Monster saved = monsterRepository.save(monster);
+        if (!Objects.equals(oldTokenUrl, saved.getTokenUrl())) {
+            tokenImageService.deleteIfUnreferencedAfterCommit(oldTokenUrl, userId);
+        }
+        return toResponse(saved);
     }
 
     @Override
@@ -61,6 +70,7 @@ public class MonsterService implements IMonsterService {
         Monster monster = monsterRepository.findByIdAndUserId(monsterId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Monster not found"));
         monsterRepository.delete(monster);
+        tokenImageService.deleteIfUnreferencedAfterCommit(monster.getTokenUrl(), userId);
     }
 
     private void apply(Monster monster, MonsterRequest request) {
@@ -71,6 +81,7 @@ public class MonsterService implements IMonsterService {
         monster.setChallengeRating(request.challengeRating());
         monster.setMaxHp(request.maxHp());
         monster.setCurrentHp(request.currentHp());
+        monster.setTokenUrl(request.tokenUrl());
         monster.setStatblock(request.statblock() == null ? new HashMap<>() : new HashMap<>(request.statblock()));
     }
 
@@ -78,6 +89,6 @@ public class MonsterService implements IMonsterService {
         return new MonsterResponse(monster.getId(), monster.getUser().getId(), monster.getName(),
                 monster.getVersion(), monster.getSource(), monster.getMonsterType(),
                 monster.getChallengeRating(), monster.getMaxHp(), monster.getCurrentHp(),
-                monster.getStatblock(), monster.getCreatedAt(), monster.getUpdatedAt());
+                monster.getStatblock(), monster.getTokenUrl(), monster.getCreatedAt(), monster.getUpdatedAt());
     }
 }

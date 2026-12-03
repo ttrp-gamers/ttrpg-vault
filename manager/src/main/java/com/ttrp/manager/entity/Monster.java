@@ -37,6 +37,9 @@ public class Monster {
     private Integer maxHp;
     private Integer currentHp;
 
+    @Column(name = "token_url", length = 512)
+    private String tokenUrl;
+
     @Convert(converter = JsonAttributeConverter.class)
     @Column(columnDefinition = "TEXT")
     @Builder.Default
