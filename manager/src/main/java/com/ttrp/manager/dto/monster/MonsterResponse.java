@@ -14,6 +14,7 @@ public record MonsterResponse(
         Integer maxHp,
         Integer currentHp,
         Map<String, Object> statblock,
+        String tokenUrl,
         Instant createdAt,
         Instant updatedAt
 ) {}

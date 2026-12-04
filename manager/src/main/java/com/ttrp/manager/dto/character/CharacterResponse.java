@@ -17,6 +17,7 @@ public record CharacterResponse(
         Integer maxHp,
         Integer currentHp,
         Map<String, Object> attributes,
+        String tokenUrl,
         Instant createdAt,
         Instant updatedAt
 ) {}

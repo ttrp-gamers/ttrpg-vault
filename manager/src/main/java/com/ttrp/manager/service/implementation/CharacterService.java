@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -27,12 +28,14 @@ public class CharacterService implements ICharacterService {
     private final CharacterRepository characterRepository;
     private final UserRepository userRepository;
     private final CharacterMapper characterMapper;
+    private final TokenImageService tokenImageService;
 
     @Override
     @Transactional
     public CharacterResponse createCharacter(Long userId, CharacterRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        tokenImageService.validateTokenUrl(request.tokenUrl(), userId);
 
         Character character = characterMapper.toEntity(request);
         character.setUser(user);
@@ -73,13 +76,19 @@ public class CharacterService implements ICharacterService {
     public CharacterResponse updateCharacter(Long userId, Long characterId, CharacterRequest request) {
         Character character = characterRepository.findByIdAndUserId(characterId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Character not found"));
+        tokenImageService.validateTokenUrl(request.tokenUrl(), userId);
 
+        String oldTokenUrl = character.getTokenUrl();
         characterMapper.updateEntity(character, request);
+        character.setTokenUrl(request.tokenUrl());
         if (request.attributes() != null) {
             character.setAttributes(copyAttributes(request.attributes()));
         }
         character.setUpdatedAt(Instant.now());
         Character saved = characterRepository.save(character);
+        if (!Objects.equals(oldTokenUrl, saved.getTokenUrl())) {
+            tokenImageService.deleteIfUnreferencedAfterCommit(oldTokenUrl, userId);
+        }
         return characterMapper.toResponse(saved);
     }
 
@@ -89,6 +98,7 @@ public class CharacterService implements ICharacterService {
         Character character = characterRepository.findByIdAndUserId(characterId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Character not found"));
         characterRepository.delete(character);
+        tokenImageService.deleteIfUnreferencedAfterCommit(character.getTokenUrl(), userId);
     }
 
     private HashMap<String, Object> copyAttributes(java.util.Map<String, Object> attributes) {

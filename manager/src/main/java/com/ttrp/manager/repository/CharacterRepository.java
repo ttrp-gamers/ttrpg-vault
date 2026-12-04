@@ -11,5 +11,6 @@ import java.util.Optional;
 public interface CharacterRepository extends JpaRepository<Character, Long> {
     List<Character> findAllByUserIdOrderByUpdatedAtDesc(Long userId);
     Optional<Character> findByIdAndUserId(Long id, Long userId);
+    boolean existsByTokenUrl(String tokenUrl);
 }
 

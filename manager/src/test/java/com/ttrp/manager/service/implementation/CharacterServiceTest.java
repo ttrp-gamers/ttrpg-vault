@@ -38,6 +38,9 @@ class CharacterServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private TokenImageService tokenImageService;
+
     private final CharacterMapper characterMapper = Mappers.getMapper(CharacterMapper.class);
 
     private CharacterService characterService;
@@ -46,7 +49,7 @@ class CharacterServiceTest {
 
     @BeforeEach
     void setUp() {
-        characterService = new CharacterService(characterRepository, userRepository, characterMapper);
+        characterService = new CharacterService(characterRepository, userRepository, characterMapper, tokenImageService);
 
         testUser = User.builder()
                 .id(1L)
@@ -68,11 +71,16 @@ class CharacterServiceTest {
             CharacterRequest request = new CharacterRequest(
                     "Conan",
                     "Barbarian",
+                    null,
+                    null,
+                    null,
+                    null,
                     1,
                     "D&D 5e",
                     15,
                     null,
-                    Map.of("strength", 18, "constitution", 16)
+                    Map.of("strength", 18, "constitution", 16),
+                    "/files/tokens/1/conan.png"
             );
 
             when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
@@ -92,6 +100,7 @@ class CharacterServiceTest {
             assertThat(response.currentHp()).isEqualTo(15); // defaulted to maxHp
             assertThat(response.userId()).isEqualTo(1L);
             assertThat(response.attributes()).containsEntry("strength", 18);
+            assertThat(response.tokenUrl()).isEqualTo("/files/tokens/1/conan.png");
         }
 
         @Test
@@ -197,11 +206,16 @@ class CharacterServiceTest {
             CharacterRequest updateRequest = new CharacterRequest(
                     "Gandalf the White",
                     "Wizard",
+                    null,
+                    null,
+                    null,
+                    null,
                     6,
                     "D&D 5e",
                     30,
                     28,
-                    Map.of("intelligence", 20)
+                    Map.of("intelligence", 20),
+                    "/files/tokens/1/gandalf.png"
             );
 
             CharacterResponse response = characterService.updateCharacter(1L, 10L, updateRequest);
@@ -209,6 +223,7 @@ class CharacterServiceTest {
             assertThat(response.name()).isEqualTo("Gandalf the White");
             assertThat(response.level()).isEqualTo(6);
             assertThat(response.maxHp()).isEqualTo(30);
+            assertThat(response.tokenUrl()).isEqualTo("/files/tokens/1/gandalf.png");
         }
 
         @Test
