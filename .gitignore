@@ -1,7 +1,6 @@
 # Compiled class file
 *.class
-./manager/storage
-/manager/storage/tokens/
+/manager/storage
 
 
 # Log file
