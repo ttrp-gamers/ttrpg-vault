@@ -23,4 +23,8 @@ public interface FriendshipRepository extends JpaRepository<Friendship, Long> {
     @Query("SELECT f FROM Friendship f WHERE " +
             "(f.userA.id = :userId) OR (f.userB.id = :userId)")
     List<Friendship> getAllFriendshipsById(@Param("userId") Long userId);
+
+    @Query("SELECT CASE WHEN f.userA.id = :userId THEN f.userB.id ELSE f.userA.id END FROM Friendship f " +
+            "WHERE f.userA.id = :userId OR f.userB.id = :userId")
+    List<Long> findFriendIds(@Param("userId") Long userId);
 }
