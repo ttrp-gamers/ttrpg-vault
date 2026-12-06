@@ -4,6 +4,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.Map;
 
 public record MonsterRequest(
@@ -19,7 +20,9 @@ public record MonsterRequest(
         @NotNull(message = "Current HP is required")
         @Min(value = 0, message = "Current HP cannot be negative")
         Integer currentHp,
-        Map<String, Object> statblock
+        Map<String, Object> statblock,
+        @Size(max = 512, message = "Token image URL must be 512 characters or fewer")
+        String tokenUrl
 ) {
     @AssertTrue(message = "Current HP cannot exceed maximum HP")
     public boolean isCurrentHpWithinMaximum() {

@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface MonsterRepository extends JpaRepository<Monster, Long> {
     List<Monster> findAllByUserIdOrderByUpdatedAtDesc(Long userId);
     Optional<Monster> findByIdAndUserId(Long id, Long userId);
+    boolean existsByTokenUrl(String tokenUrl);
 }

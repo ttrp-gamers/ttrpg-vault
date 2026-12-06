@@ -8,8 +8,8 @@ spring:
       enabled: true
   servlet:
     multipart:
-      max-file-size: 50MB
-      max-request-size: 50MB
+      max-file-size: 5MB
+      max-request-size: 6MB
 app:
   open5e:
     base-url: ${OPEN5E_API_URL:https://api.open5e.com}
