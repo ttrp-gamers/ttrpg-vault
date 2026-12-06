@@ -9,9 +9,11 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface LiveConnectionMapper {
 
-    @Mapping(target = "id", source = "liveConnection.id")
-    @Mapping(target = "name", source = "liveConnection.name")
-    LiveConnectionResponse toLiveConnectionResponse(LiveConnectionMember member);
+    @Mapping(target = "id", source = "member.liveConnection.id")
+    @Mapping(target = "name", source = "member.liveConnection.name")
+    @Mapping(target = "role", source = "member.role")
+    @Mapping(target = "live", source = "live")
+    LiveConnectionResponse toLiveConnectionResponse(LiveConnectionMember member, boolean live);
 
     @Mapping(target = "userId", source = "user.id")
     @Mapping(target = "username", source = "user.username")

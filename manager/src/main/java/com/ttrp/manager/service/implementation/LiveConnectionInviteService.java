@@ -34,6 +34,7 @@ public class LiveConnectionInviteService {
     private final UserRepository userRepository;
     private final LiveConnectionInviteMapper liveConnectionInviteMapper;
     private final LiveConnectionMapper liveConnectionMapper;
+    private final LiveConnectionSessionService liveConnectionSessionService;
 
     @Transactional
     public LiveConnectionInviteResponse sendInvite(Long senderId, Long liveConnectionId, Long receiverId) {
@@ -95,7 +96,8 @@ public class LiveConnectionInviteService {
                             .role(LiveConnectionRole.PLAYER)
                             .build());
 
-                    return liveConnectionMapper.toLiveConnectionResponse(membership);
+                    return liveConnectionMapper.toLiveConnectionResponse(
+                            membership, liveConnectionSessionService.isLive(liveConnectionInvite.getLiveConnection().getId()));
                 });
     }
 

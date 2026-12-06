@@ -53,6 +53,9 @@ class LiveConnectionInviteServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private LiveConnectionSessionService liveConnectionSessionService;
+
     private final LiveConnectionInviteMapper liveConnectionInviteMapper = Mappers.getMapper(LiveConnectionInviteMapper.class);
     private final LiveConnectionMapper liveConnectionMapper = Mappers.getMapper(LiveConnectionMapper.class);
 
@@ -72,7 +75,8 @@ class LiveConnectionInviteServiceTest {
                 friendshipRepository,
                 userRepository,
                 liveConnectionInviteMapper,
-                liveConnectionMapper
+                liveConnectionMapper,
+                liveConnectionSessionService
         );
 
         liveConnectionMaster = user(1L, "gm");

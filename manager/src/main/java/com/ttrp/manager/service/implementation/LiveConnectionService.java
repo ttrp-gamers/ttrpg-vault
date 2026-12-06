@@ -26,6 +26,8 @@ public class LiveConnectionService implements ILiveConnectionService {
     private final UserRepository userRepository;
     private final LiveConnectionMemberRepository liveConnectionMemberRepository;
     private final LiveConnectionMapper liveConnectionMapper;
+    private final PresenceService presenceService;
+    private final LiveConnectionSessionService liveConnectionSessionService;
 
     @Override
     @Transactional
@@ -45,14 +47,20 @@ public class LiveConnectionService implements ILiveConnectionService {
                 .role(LiveConnectionRole.GAME_MASTER)
                 .build());
 
-        return liveConnectionMapper.toLiveConnectionResponse(ownerMembership);
+        if (presenceService.hasOpenSession(userId)) {
+            liveConnectionSessionService.join(userId, liveConnection.getId());
+        }
+
+        return liveConnectionMapper.toLiveConnectionResponse(
+                ownerMembership, liveConnectionSessionService.isLive(liveConnection.getId()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<LiveConnectionResponse> listLiveConnections(Long userId) {
         return liveConnectionMemberRepository.findAllByUserId(userId).stream()
-                .map(liveConnectionMapper::toLiveConnectionResponse)
+                .map(member -> liveConnectionMapper.toLiveConnectionResponse(
+                        member, liveConnectionSessionService.isLive(member.getLiveConnection().getId())))
                 .toList();
     }
 }
