@@ -15,7 +15,9 @@ import com.ttrp.manager.repository.FriendshipRepository;
 import com.ttrp.manager.repository.LiveConnectionInviteRepository;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
 import com.ttrp.manager.repository.UserRepository;
+import com.ttrp.manager.helper.websocket.UserNotificationEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,9 @@ public class LiveConnectionInviteService {
     private final LiveConnectionInviteMapper liveConnectionInviteMapper;
     private final LiveConnectionMapper liveConnectionMapper;
     private final LiveConnectionSessionService liveConnectionSessionService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public static final String INVITE_QUEUE = "/queue/invites";
 
     @Transactional
     public LiveConnectionInviteResponse sendInvite(Long senderId, Long liveConnectionId, Long receiverId) {
@@ -73,7 +78,9 @@ public class LiveConnectionInviteService {
                 .createdAt(Instant.now())
                 .build();
 
-        return liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+        LiveConnectionInviteResponse response = liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+        notify(receiverId, response);
+        return response;
     }
 
 
@@ -89,6 +96,7 @@ public class LiveConnectionInviteService {
                     liveConnectionInvite.setStatus(LiveConnectionInviteStatus.ACCEPTED);
                     liveConnectionInvite.setRespondedAt(Instant.now());
                     liveConnectionInviteRepository.save(liveConnectionInvite);
+                    notify(liveConnectionInvite.getSender().getId(), liveConnectionInviteMapper.toResponse(liveConnectionInvite));
 
                     LiveConnectionMember membership = liveConnectionMemberRepository.save(LiveConnectionMember.builder()
                             .liveConnection(liveConnectionInvite.getLiveConnection())
@@ -109,7 +117,9 @@ public class LiveConnectionInviteService {
                 .map(liveConnectionInvite -> {
                     liveConnectionInvite.setStatus(LiveConnectionInviteStatus.DENIED);
                     liveConnectionInvite.setRespondedAt(Instant.now());
-                    return liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+                    LiveConnectionInviteResponse response = liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+                    notify(liveConnectionInvite.getSender().getId(), response);
+                    return response;
                 });
     }
 
@@ -121,8 +131,15 @@ public class LiveConnectionInviteService {
                 .map(liveConnectionInvite -> {
                     liveConnectionInvite.setStatus(LiveConnectionInviteStatus.CANCELED);
                     liveConnectionInvite.setRespondedAt(Instant.now());
-                    return liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+                    LiveConnectionInviteResponse response = liveConnectionInviteMapper.toResponse(liveConnectionInviteRepository.save(liveConnectionInvite));
+                    notify(liveConnectionInvite.getReceiver().getId(), response);
+                    return response;
                 });
+    }
+
+
+    private void notify(Long userId, LiveConnectionInviteResponse invite) {
+        eventPublisher.publishEvent(new UserNotificationEvent(userId, INVITE_QUEUE, invite));
     }
 
 

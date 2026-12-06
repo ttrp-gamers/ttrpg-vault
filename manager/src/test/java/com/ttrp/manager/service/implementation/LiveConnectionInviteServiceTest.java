@@ -11,6 +11,7 @@ import com.ttrp.manager.entity.type.LiveConnectionInviteStatus;
 import com.ttrp.manager.entity.type.LiveConnectionRole;
 import com.ttrp.manager.entity.type.UserRole;
 import com.ttrp.manager.exception.LiveConnectionInviteException;
+import com.ttrp.manager.helper.websocket.UserNotificationEvent;
 import com.ttrp.manager.mapper.LiveConnectionInviteMapper;
 import com.ttrp.manager.mapper.LiveConnectionMapper;
 import com.ttrp.manager.mapper.UserMapperImpl;
@@ -25,6 +26,7 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -56,6 +58,9 @@ class LiveConnectionInviteServiceTest {
     @Mock
     private LiveConnectionSessionService liveConnectionSessionService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private final LiveConnectionInviteMapper liveConnectionInviteMapper = Mappers.getMapper(LiveConnectionInviteMapper.class);
     private final LiveConnectionMapper liveConnectionMapper = Mappers.getMapper(LiveConnectionMapper.class);
 
@@ -76,7 +81,8 @@ class LiveConnectionInviteServiceTest {
                 userRepository,
                 liveConnectionInviteMapper,
                 liveConnectionMapper,
-                liveConnectionSessionService
+                liveConnectionSessionService,
+                eventPublisher
         );
 
         liveConnectionMaster = user(1L, "gm");
@@ -136,6 +142,7 @@ class LiveConnectionInviteServiceTest {
         assertThat(response.receiver().username()).isEqualTo("friend");
         // inviting must not make anyone a member yet
         verify(liveConnectionMemberRepository, never()).save(any());
+        verify(eventPublisher).publishEvent(new UserNotificationEvent(2L, LiveConnectionInviteService.INVITE_QUEUE, response));
     }
 
     @Test
@@ -192,6 +199,7 @@ class LiveConnectionInviteServiceTest {
 
         assertThatThrownBy(() -> liveConnectionInviteService.sendInvite(1L, 10L, 2L))
                 .satisfies(t -> assertStatus(t, HttpStatus.CONFLICT));
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     // ---- accept / deny / cancel ----
@@ -216,6 +224,12 @@ class LiveConnectionInviteServiceTest {
         verify(liveConnectionMemberRepository).save(captor.capture());
         assertThat(captor.getValue().getUser()).isEqualTo(friend);
         assertThat(captor.getValue().getRole()).isEqualTo(LiveConnectionRole.PLAYER);
+
+        // the GM hears about it
+        ArgumentCaptor<UserNotificationEvent> notification = ArgumentCaptor.forClass(UserNotificationEvent.class);
+        verify(eventPublisher).publishEvent(notification.capture());
+        assertThat(notification.getValue().userId()).isEqualTo(1L);
+        assertThat(((LiveConnectionInviteResponse) notification.getValue().payload()).status()).isEqualTo(LiveConnectionInviteStatus.ACCEPTED);
     }
 
     @Test
@@ -239,6 +253,7 @@ class LiveConnectionInviteServiceTest {
         assertThat(response).isPresent();
         assertThat(response.get().status()).isEqualTo(LiveConnectionInviteStatus.DENIED);
         verify(liveConnectionMemberRepository, never()).save(any());
+        verify(eventPublisher).publishEvent(new UserNotificationEvent(1L, LiveConnectionInviteService.INVITE_QUEUE, response.get()));
     }
 
     @Test
@@ -252,5 +267,6 @@ class LiveConnectionInviteServiceTest {
 
         assertThat(response).isPresent();
         assertThat(response.get().status()).isEqualTo(LiveConnectionInviteStatus.CANCELED);
+        verify(eventPublisher).publishEvent(new UserNotificationEvent(2L, LiveConnectionInviteService.INVITE_QUEUE, response.get()));
     }
 }
