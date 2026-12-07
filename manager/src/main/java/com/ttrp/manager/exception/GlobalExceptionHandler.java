@@ -96,5 +96,27 @@ public class GlobalExceptionHandler {
     }
 
 
+    @ExceptionHandler(LiveConnectionInviteException.class)
+    public ProblemDetail handleLiveConnectionInviteException(LiveConnectionInviteException ex){
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                ex.getStatus(),
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Live Connection Invite Error");
+        return problemDetail;
+    }
+
+
+    @ExceptionHandler(LiveConnectionException.class)
+    public ProblemDetail handleLiveConnectionException(LiveConnectionException ex){
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                ex.getStatus(),
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Live Connection Error");
+        return problemDetail;
+    }
+
+
 
 }

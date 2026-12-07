@@ -59,7 +59,9 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/files/**"
+                                "/api/v1/open5e/**",
+                                "/files/**",
+                                "/ws/**"
                                 ).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

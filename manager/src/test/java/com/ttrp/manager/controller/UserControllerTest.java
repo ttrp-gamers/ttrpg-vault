@@ -6,6 +6,7 @@ import com.ttrp.manager.entity.type.AccountStatus;
 import com.ttrp.manager.helper.authentication.UserIdentity;
 import com.ttrp.manager.repository.UserRepository;
 import com.ttrp.manager.service.implementation.AuthService;
+import com.ttrp.manager.service.implementation.PresenceService;
 import com.ttrp.manager.service.implementation.UserService;
 import net.bytebuddy.implementation.ToStringMethod;
 import org.apache.coyote.Response;
@@ -39,6 +40,9 @@ class  UserControllerTest {
 
     @Mock
     private AuthService authService;
+
+    @Mock
+    private PresenceService presenceService;
 
     @InjectMocks
     private UserController userController;

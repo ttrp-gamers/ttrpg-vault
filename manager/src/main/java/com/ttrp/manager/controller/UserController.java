@@ -9,6 +9,7 @@ import com.ttrp.manager.helper.CurrentUser;
 import com.ttrp.manager.helper.authentication.UserIdentity;
 import com.ttrp.manager.helper.authentication.annotation.IsRegisteredUser;
 import com.ttrp.manager.service.implementation.AuthService;
+import com.ttrp.manager.service.implementation.PresenceService;
 import com.ttrp.manager.service.implementation.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,11 +25,14 @@ public class UserController {
 
     private final AuthService authService;
     private final UserService userService;
+    private final PresenceService presenceService;
 
     public UserController(AuthService authService,
-                          UserService userService) { //cleaned up the format -Jakub
+                          UserService userService,
+                          PresenceService presenceService) { //cleaned up the format -Jakub
         this.authService = authService;
         this.userService = userService;
+        this.presenceService = presenceService;
     }
 
 
@@ -51,10 +55,8 @@ public class UserController {
     public ResponseEntity<ProfileResponse> requestAccountDeletion(
             @CurrentUser UserIdentity activeUser,
             @Valid @RequestBody UserDeleteRequest request
-    ){
+    ) {
         ProfileResponse response = userService.deactivateProfile(activeUser.id(), request.confirmPassword());
-        // Logs out user after deactivation.
-        // ??? Is there a check for deactivated account status on all pages ???
         authService.logoutUser(activeUser, request.refreshToken());
 
         return ResponseEntity.ok(response);
@@ -75,7 +77,7 @@ public class UserController {
             @CurrentUser UserIdentity activeUser,
             @Valid @RequestBody UpdatePlayerStatusRequest request
     ) {
-        return ResponseEntity.ok(userService.updatePlayerStatus(activeUser.id(), request.playerStatus()));
+        return ResponseEntity.ok(presenceService.setStatus(activeUser.id(), request.playerStatus()));
     }
 
 

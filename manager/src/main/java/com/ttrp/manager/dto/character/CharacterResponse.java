@@ -8,12 +8,16 @@ public record CharacterResponse(
         Long userId,
         String name,
         String characterClass,
+        String species,
+        String background,
+        String alignment,
+        String notes,
         Integer level,
         String ruleset,
         Integer maxHp,
         Integer currentHp,
         Map<String, Object> attributes,
+        String tokenUrl,
         Instant createdAt,
         Instant updatedAt
 ) {}
-
