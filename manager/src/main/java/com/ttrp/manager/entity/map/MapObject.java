@@ -30,11 +30,19 @@ public class MapObject {
     @Column(name = "grid_y", nullable = false)
     private Integer gridY;
 
+    @Builder.Default
     @Column(name = "width_in_cells", nullable = false)
-    @Builder.Default
-    private Integer width = 1;
+    private Integer widthInCells = 4;
 
-    @Column(name = "height_in_cells", nullable = false)
     @Builder.Default
-    private Integer height = 1;
+    @Column(name = "height_in_cells", nullable = false)
+    private Integer heightInCells = 4;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Double rotation = 0.0;
+
+    @Builder.Default
+    @Column(name = "z_index", nullable = false)
+    private Integer zIndex = 0;
 }

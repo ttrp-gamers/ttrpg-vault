@@ -128,8 +128,10 @@ public class MapService implements IMapService {
                     .asset(asset)
                     .gridX(item.gridX())
                     .gridY(item.gridY())
-                    .width(item.widthInCells() != null ? item.widthInCells() : 1)
-                    .height(item.heightInCells() != null ? item.heightInCells() : 1)
+                    .widthInCells(item.widthInCells()!= null ? item.widthInCells() : 4)
+                    .heightInCells(item.heightInCells() != null ? item.heightInCells() : 4)
+                    .rotation(item.rotation() != null ? item.rotation() : 0.0)
+                    .zIndex(item.zIndex() != null ? item.zIndex() : 0)
                     .build();
 
             mapObjectsToSave.add(mapObject);

@@ -5,5 +5,7 @@ public record MapObjectItemDto(
         Integer gridX,
         Integer gridY,
         Integer widthInCells,
-        Integer heightInCells
+        Integer heightInCells,
+        Double rotation,
+        Integer zIndex
 ) {}
