@@ -39,6 +39,15 @@ public class LiveConnectionController {
         return ResponseEntity.ok(liveConnectionService.listLiveConnections(activeUser.id()));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteLiveConnection(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long id
+    ) {
+        liveConnectionService.deleteLiveConnection(activeUser.id(), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}/participants")
     public ResponseEntity<List<LiveConnectionMemberResponse>> listParticipants(
             @CurrentUser UserIdentity activeUser,

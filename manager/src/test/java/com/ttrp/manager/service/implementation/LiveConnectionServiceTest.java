@@ -6,22 +6,26 @@ import com.ttrp.manager.entity.User;
 import com.ttrp.manager.entity.type.LiveConnectionRole;
 import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.mapper.LiveConnectionMapper;
+import com.ttrp.manager.repository.LiveConnectionInviteRepository;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
 import com.ttrp.manager.repository.LiveConnectionRepository;
 import com.ttrp.manager.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +45,8 @@ class LiveConnectionServiceTest {
     @Mock
     private LiveConnectionMemberRepository liveConnectionMemberRepository;
     @Mock
+    private LiveConnectionInviteRepository liveConnectionInviteRepository;
+    @Mock
     private LiveConnectionMapper liveConnectionMapper;
     @Mock
     private PresenceService presenceService;
@@ -52,7 +58,7 @@ class LiveConnectionServiceTest {
     @BeforeEach
     void setUp() {
         service = new LiveConnectionService(liveConnectionRepository, userRepository, liveConnectionMemberRepository,
-                liveConnectionMapper, presenceService, liveConnectionSessionService);
+                liveConnectionInviteRepository, liveConnectionMapper, presenceService, liveConnectionSessionService);
     }
 
     private static LiveConnectionMember member(Long userId, String username, LiveConnectionRole role) {
@@ -99,5 +105,44 @@ class LiveConnectionServiceTest {
         assertThat(thrown).isInstanceOf(LiveConnectionException.class);
         assertThat(((LiveConnectionException) thrown).getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(liveConnectionSessionService, never()).participantIds(anyLong());
+    }
+
+    @Test
+    void deleteLiveConnection_gameMaster_deletesChildrenFirstThenClosesSession() {
+        when(liveConnectionMemberRepository.findByLiveConnectionIdAndUserId(LC, GM))
+                .thenReturn(Optional.of(member(GM, "gm", LiveConnectionRole.GAME_MASTER)));
+
+        service.deleteLiveConnection(GM, LC);
+
+        InOrder order = inOrder(liveConnectionInviteRepository, liveConnectionMemberRepository,
+                liveConnectionRepository, liveConnectionSessionService);
+        order.verify(liveConnectionInviteRepository).deleteAllByLiveConnectionId(LC);
+        order.verify(liveConnectionMemberRepository).deleteAllByLiveConnectionId(LC);
+        order.verify(liveConnectionRepository).deleteById(LC);
+        order.verify(liveConnectionSessionService).close(LC);
+    }
+
+    @Test
+    void deleteLiveConnection_player_isForbiddenAndDeletesNothing() {
+        when(liveConnectionMemberRepository.findByLiveConnectionIdAndUserId(LC, PLAYER))
+                .thenReturn(Optional.of(member(PLAYER, "test1", LiveConnectionRole.PLAYER)));
+
+        Throwable thrown = catchThrowable(() -> service.deleteLiveConnection(PLAYER, LC));
+
+        assertThat(thrown).isInstanceOf(LiveConnectionException.class);
+        assertThat(((LiveConnectionException) thrown).getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(liveConnectionRepository, never()).deleteById(anyLong());
+        verify(liveConnectionSessionService, never()).close(anyLong());
+    }
+
+    @Test
+    void deleteLiveConnection_notAMember_isNotFound() {
+        when(liveConnectionMemberRepository.findByLiveConnectionIdAndUserId(LC, PLAYER)).thenReturn(Optional.empty());
+
+        Throwable thrown = catchThrowable(() -> service.deleteLiveConnection(PLAYER, LC));
+
+        assertThat(thrown).isInstanceOf(LiveConnectionException.class);
+        assertThat(((LiveConnectionException) thrown).getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(liveConnectionRepository, never()).deleteById(anyLong());
     }
 }
