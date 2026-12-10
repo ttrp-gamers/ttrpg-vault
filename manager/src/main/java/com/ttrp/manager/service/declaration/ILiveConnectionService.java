@@ -10,4 +10,5 @@ public interface ILiveConnectionService {
     LiveConnectionResponse createLiveConnection(Long userId, CreateLiveConnectionRequest request);
     List<LiveConnectionResponse> listLiveConnections(Long userId);
     List<LiveConnectionMemberResponse> listParticipants(Long userId, Long liveConnectionId);
+    void deleteLiveConnection(Long userId, Long liveConnectionId);
 }

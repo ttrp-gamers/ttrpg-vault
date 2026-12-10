@@ -9,6 +9,7 @@ import com.ttrp.manager.entity.User;
 import com.ttrp.manager.entity.type.LiveConnectionRole;
 import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.mapper.LiveConnectionMapper;
+import com.ttrp.manager.repository.LiveConnectionInviteRepository;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
 import com.ttrp.manager.repository.LiveConnectionRepository;
 import com.ttrp.manager.repository.UserRepository;
@@ -28,6 +29,7 @@ public class LiveConnectionService implements ILiveConnectionService {
     private final LiveConnectionRepository liveConnectionRepository;
     private final UserRepository userRepository;
     private final LiveConnectionMemberRepository liveConnectionMemberRepository;
+    private final LiveConnectionInviteRepository liveConnectionInviteRepository;
     private final LiveConnectionMapper liveConnectionMapper;
     private final PresenceService presenceService;
     private final LiveConnectionSessionService liveConnectionSessionService;
@@ -85,5 +87,26 @@ public class LiveConnectionService implements ILiveConnectionService {
                 .filter(member -> participantIds.contains(member.getUser().getId()))
                 .map(liveConnectionMapper::toMemberResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void deleteLiveConnection(Long userId, Long liveConnectionId) {
+        LiveConnectionMember membership = liveConnectionMemberRepository
+                .findByLiveConnectionIdAndUserId(liveConnectionId, userId)
+                // same answer as a missing one, so non-members can't probe which ids exist
+                .orElseThrow(() -> new LiveConnectionException(HttpStatus.NOT_FOUND, "Live connection not found"));
+
+        if (membership.getRole() != LiveConnectionRole.GAME_MASTER) {
+            throw new LiveConnectionException(HttpStatus.FORBIDDEN, "Only the game master can delete this live connection");
+        }
+
+        // invites and members point at the live connection and the FKs don't cascade, so they go first
+        liveConnectionInviteRepository.deleteAllByLiveConnectionId(liveConnectionId);
+        liveConnectionMemberRepository.deleteAllByLiveConnectionId(liveConnectionId);
+        liveConnectionRepository.deleteById(liveConnectionId);
+
+        // only once the deletes went through: kick everyone out of the running session
+        liveConnectionSessionService.close(liveConnectionId);
     }
 }

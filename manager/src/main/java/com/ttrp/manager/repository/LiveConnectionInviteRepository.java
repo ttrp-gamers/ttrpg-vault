@@ -3,6 +3,7 @@ package com.ttrp.manager.repository;
 import com.ttrp.manager.entity.LiveConnectionInvite;
 import com.ttrp.manager.entity.type.LiveConnectionInviteStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -46,4 +47,8 @@ public interface LiveConnectionInviteRepository extends JpaRepository<LiveConnec
     @Query("SELECT COUNT(lci) > 0 FROM LiveConnectionInvite lci WHERE lci.status = 'PENDING' " +
             "AND lci.liveConnection.id = :liveConnectionId AND lci.receiver.id = :receiverId")
     boolean existsPendingForLiveConnection(@Param("liveConnectionId") Long liveConnectionId, @Param("receiverId") Long receiverId);
+
+    @Modifying
+    @Query("DELETE FROM LiveConnectionInvite lci WHERE lci.liveConnection.id = :liveConnectionId")
+    void deleteAllByLiveConnectionId(@Param("liveConnectionId") Long liveConnectionId);
 }

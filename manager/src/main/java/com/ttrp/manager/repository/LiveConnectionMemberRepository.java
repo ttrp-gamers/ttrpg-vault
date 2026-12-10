@@ -3,6 +3,9 @@ package com.ttrp.manager.repository;
 import com.ttrp.manager.entity.LiveConnectionMember;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,4 +21,8 @@ public interface LiveConnectionMemberRepository extends JpaRepository<LiveConnec
 
     @EntityGraph(attributePaths = "user")
     List<LiveConnectionMember> findAllByLiveConnectionId(Long liveConnectionId);
+
+    @Modifying
+    @Query("DELETE FROM LiveConnectionMember lcm WHERE lcm.liveConnection.id = :liveConnectionId")
+    void deleteAllByLiveConnectionId(@Param("liveConnectionId") Long liveConnectionId);
 }
