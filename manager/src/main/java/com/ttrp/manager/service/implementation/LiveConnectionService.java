@@ -1,11 +1,13 @@
 package com.ttrp.manager.service.implementation;
 
 import com.ttrp.manager.dto.liveConnection.CreateLiveConnectionRequest;
+import com.ttrp.manager.dto.liveConnection.LiveConnectionMemberResponse;
 import com.ttrp.manager.dto.liveConnection.LiveConnectionResponse;
 import com.ttrp.manager.entity.LiveConnection;
 import com.ttrp.manager.entity.LiveConnectionMember;
 import com.ttrp.manager.entity.User;
 import com.ttrp.manager.entity.type.LiveConnectionRole;
+import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.mapper.LiveConnectionMapper;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
 import com.ttrp.manager.repository.LiveConnectionRepository;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -61,6 +64,26 @@ public class LiveConnectionService implements ILiveConnectionService {
         return liveConnectionMemberRepository.findAllByUserId(userId).stream()
                 .map(member -> liveConnectionMapper.toLiveConnectionResponse(
                         member, liveConnectionSessionService.isLive(member.getLiveConnection().getId())))
+                .toList();
+    }
+
+    // Who is in the live connection right now (joined over the socket), not every member.
+    @Override
+    @Transactional(readOnly = true)
+    public List<LiveConnectionMemberResponse> listParticipants(Long userId, Long liveConnectionId) {
+        if (!liveConnectionMemberRepository.existsByLiveConnectionIdAndUserId(liveConnectionId, userId)) {
+            // same answer as a missing one, so non-members can't probe which ids exist
+            throw new LiveConnectionException(HttpStatus.NOT_FOUND, "Live connection not found");
+        }
+
+        Set<Long> participantIds = liveConnectionSessionService.participantIds(liveConnectionId);
+        if (participantIds.isEmpty()) {
+            return List.of();
+        }
+
+        return liveConnectionMemberRepository.findAllByLiveConnectionId(liveConnectionId).stream()
+                .filter(member -> participantIds.contains(member.getUser().getId()))
+                .map(liveConnectionMapper::toMemberResponse)
                 .toList();
     }
 }

@@ -239,4 +239,19 @@ class LiveConnectionSessionServiceTest {
                 .isInstanceOf(LiveConnectionException.class)
                 .hasMessage("Message can't be empty");
     }
+
+    @Test
+    void participantIds_tracksJoinAndLeave() {
+        member(LC, GM, LiveConnectionRole.GAME_MASTER);
+        member(LC, PLAYER, LiveConnectionRole.PLAYER);
+
+        assertThat(sessions.participantIds(LC)).isEmpty();
+
+        sessions.join(GM, LC);
+        sessions.join(PLAYER, LC);
+        assertThat(sessions.participantIds(LC)).containsExactlyInAnyOrder(GM, PLAYER);
+
+        sessions.leave(PLAYER, LC);
+        assertThat(sessions.participantIds(LC)).containsExactly(GM);
+    }
 }
