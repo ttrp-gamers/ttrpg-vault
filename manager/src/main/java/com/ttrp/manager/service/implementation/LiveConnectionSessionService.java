@@ -101,6 +101,11 @@ public class LiveConnectionSessionService {
         return gameMasterByLiveConnection.containsKey(liveConnectionId);
     }
 
+    // copy, so callers never touch the live set outside the lock
+    public synchronized Set<Long> participantIds(Long liveConnectionId) {
+        return Set.copyOf(participantsByLiveConnection.getOrDefault(liveConnectionId, Set.of()));
+    }
+
     private void leaveInternal(Long userId, Long liveConnectionId, boolean resetStatus) {
         currentByUser.remove(userId);
         Set<Long> participants = participantsByLiveConnection.getOrDefault(liveConnectionId, new HashSet<>());

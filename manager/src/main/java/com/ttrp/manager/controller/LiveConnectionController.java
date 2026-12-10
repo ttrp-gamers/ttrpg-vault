@@ -1,6 +1,7 @@
 package com.ttrp.manager.controller;
 
 import com.ttrp.manager.dto.liveConnection.CreateLiveConnectionRequest;
+import com.ttrp.manager.dto.liveConnection.LiveConnectionMemberResponse;
 import com.ttrp.manager.dto.liveConnection.LiveConnectionResponse;
 import com.ttrp.manager.helper.CurrentUser;
 import com.ttrp.manager.helper.authentication.UserIdentity;
@@ -36,5 +37,13 @@ public class LiveConnectionController {
             @CurrentUser UserIdentity activeUser
     ) {
         return ResponseEntity.ok(liveConnectionService.listLiveConnections(activeUser.id()));
+    }
+
+    @GetMapping("/{id}/participants")
+    public ResponseEntity<List<LiveConnectionMemberResponse>> listParticipants(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(liveConnectionService.listParticipants(activeUser.id(), id));
     }
 }
