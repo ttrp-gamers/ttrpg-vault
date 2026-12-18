@@ -1,7 +1,9 @@
 package com.ttrp.manager.controller;
 
 import com.ttrp.manager.dto.liveConnection.CreateLiveConnectionRequest;
+import com.ttrp.manager.dto.liveConnection.LobbyMapState;
 import com.ttrp.manager.dto.liveConnection.LiveConnectionResponse;
+import com.ttrp.manager.dto.liveConnection.SelectLobbyMapRequest;
 import com.ttrp.manager.helper.CurrentUser;
 import com.ttrp.manager.helper.authentication.UserIdentity;
 import com.ttrp.manager.helper.authentication.annotation.IsRegisteredUser;
@@ -36,5 +38,41 @@ public class LiveConnectionController {
             @CurrentUser UserIdentity activeUser
     ) {
         return ResponseEntity.ok(liveConnectionService.listLiveConnections(activeUser.id()));
+    }
+
+    @DeleteMapping("/{liveConnectionId}")
+    public ResponseEntity<Void> deleteLiveConnection(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long liveConnectionId
+    ) {
+        liveConnectionService.deleteLiveConnection(activeUser.id(), liveConnectionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{liveConnectionId}/map-state")
+    public ResponseEntity<LobbyMapState> getLobbyMapState(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long liveConnectionId
+    ) {
+        LobbyMapState state = liveConnectionService.getLobbyMapState(activeUser.id(), liveConnectionId);
+        return state == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(state);
+    }
+
+    @PutMapping("/{liveConnectionId}/map")
+    public ResponseEntity<LobbyMapState> selectLobbyMap(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long liveConnectionId,
+            @RequestBody SelectLobbyMapRequest request
+    ) {
+        return ResponseEntity.ok(liveConnectionService.selectLobbyMap(activeUser.id(), liveConnectionId, request.mapId()));
+    }
+
+    @PutMapping("/{liveConnectionId}/map-state")
+    public ResponseEntity<LobbyMapState> saveLobbyMapState(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long liveConnectionId,
+            @RequestBody LobbyMapState state
+    ) {
+        return ResponseEntity.ok(liveConnectionService.saveLobbyMapState(activeUser.id(), liveConnectionId, state));
     }
 }

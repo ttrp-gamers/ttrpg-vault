@@ -46,4 +46,6 @@ public interface LiveConnectionInviteRepository extends JpaRepository<LiveConnec
     @Query("SELECT COUNT(lci) > 0 FROM LiveConnectionInvite lci WHERE lci.status = 'PENDING' " +
             "AND lci.liveConnection.id = :liveConnectionId AND lci.receiver.id = :receiverId")
     boolean existsPendingForLiveConnection(@Param("liveConnectionId") Long liveConnectionId, @Param("receiverId") Long receiverId);
+
+    void deleteAllByLiveConnectionId(Long liveConnectionId);
 }

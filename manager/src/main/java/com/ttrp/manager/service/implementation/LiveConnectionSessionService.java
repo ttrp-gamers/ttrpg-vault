@@ -101,6 +101,28 @@ public class LiveConnectionSessionService {
         return gameMasterByLiveConnection.containsKey(liveConnectionId);
     }
 
+    public synchronized void publishMapState(Long liveConnectionId, Long userId, Object state) {
+        broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.MAP_STATE, userId, state));
+    }
+
+    public synchronized void endLiveConnection(Long liveConnectionId) {
+        Set<Long> participants = new HashSet<>(participantsByLiveConnection.getOrDefault(liveConnectionId, Set.of()));
+        Long gameMaster = gameMasterByLiveConnection.get(liveConnectionId);
+        if (gameMaster != null) {
+            participants.add(gameMaster);
+        }
+
+        participantsByLiveConnection.remove(liveConnectionId);
+        gameMasterByLiveConnection.remove(liveConnectionId);
+        for (Long participant : participants) {
+            if (liveConnectionId.equals(currentByUser.get(participant))) {
+                currentByUser.remove(participant);
+                presenceService.setStatus(participant, idleStatus(participant));
+            }
+        }
+        broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.ENDED, null, null));
+    }
+
     private void leaveInternal(Long userId, Long liveConnectionId, boolean resetStatus) {
         currentByUser.remove(userId);
         Set<Long> participants = participantsByLiveConnection.getOrDefault(liveConnectionId, new HashSet<>());

@@ -14,4 +14,6 @@ public interface LiveConnectionMemberRepository extends JpaRepository<LiveConnec
     boolean existsByLiveConnectionIdAndUserId(Long liveConnectionId, Long userId);
 
     Optional<LiveConnectionMember> findByLiveConnectionIdAndUserId(Long liveConnectionId, Long userId);
+
+    void deleteAllByLiveConnectionId(Long liveConnectionId);
 }
