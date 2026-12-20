@@ -11,6 +11,8 @@ import com.ttrp.manager.service.declaration.IMapService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("api/v1/map")
@@ -33,6 +35,16 @@ public class MapController {
     public ResponseEntity<?> deleteMap(@PathVariable Long mapId, @CurrentUser UserIdentity activeUser) {
         this.mapService.deleteMap(mapId, activeUser);
         return ResponseEntity.noContent().build();
+    }
+
+    // NEW: download one of your maps as a PDF
+    @GetMapping("/{mapId}/pdf")
+    public ResponseEntity<byte[]> exportMapPdf(@PathVariable Long mapId, @CurrentUser UserIdentity activeUser) {
+        byte[] pdf = mapService.exportMapAsPdf(mapId, activeUser);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"map-" + mapId + ".pdf\"")
+                .body(pdf);
     }
 
     @GetMapping("/backgrounds")

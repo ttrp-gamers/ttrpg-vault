@@ -25,4 +25,5 @@ public interface IMapService {
     List<AssetResponse> getBackgrounds(UserIdentity activeUser);
     List<AssetResponse> getObjects(UserIdentity activeUser);
     void deleteMap(Long mapId, UserIdentity activeUser);
+    byte[] exportMapAsPdf(Long mapId, UserIdentity activeUser); // NEW
 }
