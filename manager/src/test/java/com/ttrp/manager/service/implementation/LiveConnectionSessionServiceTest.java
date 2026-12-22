@@ -239,4 +239,42 @@ class LiveConnectionSessionServiceTest {
                 .isInstanceOf(LiveConnectionException.class)
                 .hasMessage("Message can't be empty");
     }
+
+    @Test
+    void participantIds_tracksJoinAndLeave() {
+        member(LC, GM, LiveConnectionRole.GAME_MASTER);
+        member(LC, PLAYER, LiveConnectionRole.PLAYER);
+
+        assertThat(sessions.participantIds(LC)).isEmpty();
+
+        sessions.join(GM, LC);
+        sessions.join(PLAYER, LC);
+        assertThat(sessions.participantIds(LC)).containsExactlyInAnyOrder(GM, PLAYER);
+
+        sessions.leave(PLAYER, LC);
+        assertThat(sessions.participantIds(LC)).containsExactly(GM);
+    }
+
+    @Test
+    void close_liveSession_endsItForEveryone() {
+        member(LC, GM, LiveConnectionRole.GAME_MASTER);
+        member(LC, PLAYER, LiveConnectionRole.PLAYER);
+        sessions.join(GM, LC);
+        sessions.join(PLAYER, LC);
+
+        sessions.close(LC);
+
+        assertThat(sessions.isLive(LC)).isFalse();
+        assertThat(sessions.participantIds(LC)).isEmpty();
+        verify(presenceService).setStatus(GM, PlayerStatus.ONLINE);
+        verify(presenceService).setStatus(PLAYER, PlayerStatus.ONLINE);
+        verifyBroadcast(LC, LiveConnectionEvent.Type.ENDED, null);
+    }
+
+    @Test
+    void close_notLive_doesNothing() {
+        sessions.close(LC);
+
+        verify(messagingTemplate, never()).convertAndSend(any(String.class), any(Object.class));
+    }
 }
