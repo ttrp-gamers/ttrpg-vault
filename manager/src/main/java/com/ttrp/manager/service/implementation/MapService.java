@@ -27,6 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import com.ttrp.manager.helper.pdf.MapPdfExporter;// NEW
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,6 +49,7 @@ public class MapService implements IMapService {
     private final AssetRepository assetRepository;
     private final MapObjectMapper mapObjectMapper;
     private final AssetsResponseMapper assetsResponseMapper;
+    private final MapPdfExporter mapPdfExporter;
     @Value("${app.storage.location:./storage}")
     private String storageLocation;
 
@@ -108,6 +110,18 @@ public class MapService implements IMapService {
         }
         mapRepository.delete(map);
     }
+
+    @Override
+    @Transactional
+    public byte[] exportMapAsPdf(Long mapId, UserIdentity activeUser) {
+        Map map = mapRepository.findById(mapId)
+                .orElseThrow(() -> new EntityNotFoundException("Map not found - ID: " + mapId));
+        if (!map.getOwner().getId().equals(activeUser.id())) {
+            throw new SecurityException("User is not authorized to export this map.");
+        }
+        return mapPdfExporter.export(map);
+    }
+
 
     @Override
     @Transactional
