@@ -7,6 +7,7 @@ import com.ttrp.manager.entity.type.LiveConnectionRole;
 import com.ttrp.manager.entity.type.PlayerStatus;
 import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
+import com.ttrp.manager.state.LiveConnectionStateStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,11 +48,14 @@ class LiveConnectionSessionServiceTest {
     @Mock
     private SimpMessagingTemplate messagingTemplate;
 
+    @Mock
+    private LiveConnectionStateStore stateStore;
+
     private LiveConnectionSessionService sessions;
 
     @BeforeEach
     void setUp() {
-        sessions = new LiveConnectionSessionService(liveConnectionMemberRepository, presenceService, messagingTemplate);
+        sessions = new LiveConnectionSessionService(stateStore, liveConnectionMemberRepository, presenceService, messagingTemplate);
         lenient().when(presenceService.hasOpenSession(anyLong())).thenReturn(true);
     }
 

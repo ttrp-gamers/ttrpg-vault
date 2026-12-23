@@ -5,6 +5,7 @@ import com.ttrp.manager.dto.user.ProfileResponse;
 import com.ttrp.manager.entity.type.AccountStatus;
 import com.ttrp.manager.entity.type.PlayerStatus;
 import com.ttrp.manager.repository.FriendshipRepository;
+import com.ttrp.manager.state.PresenceSessionStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,11 +31,14 @@ class PresenceServiceTest {
     @Mock
     private SimpMessagingTemplate messagingTemplate;
 
+    @Mock
+    private PresenceSessionStore sessionStore;
+
     private PresenceService presenceService;
 
     @BeforeEach
     void setUp() {
-        presenceService = new PresenceService(userService, friendshipRepository, messagingTemplate);
+        presenceService = new PresenceService(userService, friendshipRepository, messagingTemplate, sessionStore);
     }
 
     @Test

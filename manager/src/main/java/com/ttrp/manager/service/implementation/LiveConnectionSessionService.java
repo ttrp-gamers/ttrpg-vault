@@ -7,16 +7,13 @@ import com.ttrp.manager.entity.type.LiveConnectionRole;
 import com.ttrp.manager.entity.type.PlayerStatus;
 import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
+import com.ttrp.manager.state.LiveConnectionStateStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -26,10 +23,7 @@ public class LiveConnectionSessionService {
     public static final String TOPIC_PREFIX = "/topic/live-connection/";
     private static final int MAX_CHAT_LENGTH = 2000;
 
-    private final Map<Long, Long> currentByUser = new HashMap<>();
-    private final Map<Long, Set<Long>> participantsByLiveConnection = new HashMap<>();
-    private final Map<Long, Long> gameMasterByLiveConnection = new HashMap<>();
-
+    private final LiveConnectionStateStore stateStore;
     private final LiveConnectionMemberRepository liveConnectionMemberRepository;
     private final PresenceService presenceService;
     private final SimpMessagingTemplate messagingTemplate;
@@ -44,22 +38,13 @@ public class LiveConnectionSessionService {
         }
 
         boolean isGameMaster = membership.getRole() == LiveConnectionRole.GAME_MASTER;
-        if (!isGameMaster && !gameMasterByLiveConnection.containsKey(liveConnectionId)) {
+        if (!isGameMaster && !stateStore.isLive(liveConnectionId)) {
             throw new LiveConnectionException(HttpStatus.CONFLICT, "The game master is not connected");
         }
 
-        Long current = currentByUser.get(userId);
-        if (liveConnectionId.equals(current)) {
+        boolean added = stateStore.addParticipant(liveConnectionId, userId, isGameMaster);
+        if(!added){
             return;
-        }
-        if (current != null) {
-            leaveInternal(userId, current, false); // we're about to set IN_GAME anyway
-        }
-
-        currentByUser.put(userId, liveConnectionId);
-        participantsByLiveConnection.computeIfAbsent(liveConnectionId, id -> new HashSet<>()).add(userId);
-        if (isGameMaster) {
-            gameMasterByLiveConnection.put(liveConnectionId, userId);
         }
 
         presenceService.setStatus(userId, PlayerStatus.IN_GAME);
@@ -67,23 +52,26 @@ public class LiveConnectionSessionService {
     }
 
     public synchronized void leave(Long userId, Long liveConnectionId) {
-        if (!liveConnectionId.equals(currentByUser.get(userId))) {
+        if (!stateStore.isMember(liveConnectionId, userId)) {
             throw new LiveConnectionException(HttpStatus.CONFLICT, "You are not in this live connection");
         }
         leaveInternal(userId, liveConnectionId, true);
     }
 
     public synchronized boolean leaveCurrent(Long userId) {
-        Long current = currentByUser.get(userId);
-        if (current == null) {
+        Set<Long> current = Set.copyOf(stateStore.currentConnection(userId));
+        if (current.isEmpty()) {
             return false;
         }
-        leaveInternal(userId, current, true);
+        for(Long liveConnection: current){
+            leaveInternal(userId, liveConnection, true);
+        }
+        updateIdleStatusIfUnassigned(userId);
         return true;
     }
 
     public synchronized void chat(Long userId, String username, Long liveConnectionId, String content) {
-        if (!liveConnectionId.equals(currentByUser.get(userId))) {
+        if (!stateStore.isMember(liveConnectionId, userId)) {
             throw new LiveConnectionException(HttpStatus.FORBIDDEN, "Join the live connection before chatting");
         }
         if (content == null || content.isBlank()) {
@@ -98,53 +86,50 @@ public class LiveConnectionSessionService {
     }
 
     public synchronized boolean isLive(Long liveConnectionId) {
-        return gameMasterByLiveConnection.containsKey(liveConnectionId);
+        return stateStore.isLive(liveConnectionId);
     }
 
     // Ends the session if it's live: everyone in it gets ENDED and goes back to ONLINE / OFFLINE.
     public synchronized void close(Long liveConnectionId) {
-        Set<Long> participants = participantsByLiveConnection.get(liveConnectionId);
-        if (participants == null && !gameMasterByLiveConnection.containsKey(liveConnectionId)) {
+        if (!stateStore.isLive(liveConnectionId) && stateStore.participants(liveConnectionId).isEmpty()) {
             return;
         }
-        end(liveConnectionId, participants == null ? new HashSet<>() : participants);
+        end(liveConnectionId);
     }
 
     // copy, so callers never touch the live set outside the lock
     public synchronized Set<Long> participantIds(Long liveConnectionId) {
-        return Set.copyOf(participantsByLiveConnection.getOrDefault(liveConnectionId, Set.of()));
+        return Set.copyOf(stateStore.participants(liveConnectionId));
     }
 
     private void leaveInternal(Long userId, Long liveConnectionId, boolean resetStatus) {
-        currentByUser.remove(userId);
-        Set<Long> participants = participantsByLiveConnection.getOrDefault(liveConnectionId, new HashSet<>());
-        participants.remove(userId);
+        boolean wasGameMaster = stateStore.removeParticipant(liveConnectionId, userId);
 
         if (resetStatus) {
-            presenceService.setStatus(userId, idleStatus(userId));
+            updateIdleStatusIfUnassigned(userId);
         }
         broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.LEFT, userId, null));
 
-        if (userId.equals(gameMasterByLiveConnection.get(liveConnectionId))) {
-            end(liveConnectionId, participants);
-        } else if (participants.isEmpty()) {
-            participantsByLiveConnection.remove(liveConnectionId);
+        if (wasGameMaster) {
+            end(liveConnectionId);
         }
     }
 
-    private void end(Long liveConnectionId, Set<Long> participants) {
-        gameMasterByLiveConnection.remove(liveConnectionId);
-        participantsByLiveConnection.remove(liveConnectionId);
-
-        for (Long participant : List.copyOf(participants)) {
-            currentByUser.remove(participant);
-            presenceService.setStatus(participant, idleStatus(participant));
+    private void end(Long liveConnectionId) {
+        Set<Long> remainingParticipants = stateStore.clearConnection(liveConnectionId);
+        for (Long participant : remainingParticipants) {
+            updateIdleStatusIfUnassigned(participant);
         }
         broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.ENDED, null, null));
     }
 
-    private PlayerStatus idleStatus(Long userId) {
-        return presenceService.hasOpenSession(userId) ? PlayerStatus.ONLINE : PlayerStatus.OFFLINE;
+    private void updateIdleStatusIfUnassigned(Long userId) {
+        if(stateStore.currentConnection(userId).isEmpty()){
+            PlayerStatus targetStatus = presenceService.hasOpenSession(userId)
+                    ? PlayerStatus.ONLINE
+                    : PlayerStatus.OFFLINE;
+            presenceService.setStatus(userId, targetStatus);
+        }
     }
 
     private void broadcast(Long liveConnectionId, LiveConnectionEvent event) {

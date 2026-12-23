@@ -7,6 +7,11 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: false
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
 
 app:
   security:
@@ -16,6 +21,8 @@ app:
     admin-username: ${ADMIN_USERNAME}
     admin-password: ${ADMIN_PASSWORD}
     admin-email: ${ADMIN_EMAIL}
-
+  live-state:
+    store: ${WS_CACHE_TYPE}
+    key-prefix: ${STORE_KEY_PREFIX}
 
 
