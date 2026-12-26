@@ -1,3 +1,6 @@
+ALTER TABLE map_objects
+    ADD COLUMN IF NOT EXISTS is_locked BOOLEAN NOT NULL DEFAULT FALSE;
+
 ALTER TABLE live_connections
     ADD COLUMN IF NOT EXISTS selected_map_id BIGINT;
 
