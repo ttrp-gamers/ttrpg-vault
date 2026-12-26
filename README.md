@@ -96,6 +96,11 @@ openssl rand -base64 32
 ```
 The application starts by default on **http://localhost:8080**.
 
+### Database schema updates
+Before deploying this version against an existing PostgreSQL database, apply
+[`20261217_add_lobby_map_state.sql`](manager/src/main/resources/db/manual/20261217_add_lobby_map_state.sql).
+The migration adds the selected-map reference and persisted shared map state to live connections.
+
 ---
 
 ## API Modules
