@@ -106,21 +106,21 @@ public class LiveConnectionSessionService {
     }
 
     public synchronized void endLiveConnection(Long liveConnectionId) {
-        Set<Long> participants = new HashSet<>(participantsByLiveConnection.getOrDefault(liveConnectionId, Set.of()));
-        Long gameMaster = gameMasterByLiveConnection.get(liveConnectionId);
-        if (gameMaster != null) {
-            participants.add(gameMaster);
-        }
+        close(liveConnectionId);
+    }
 
-        participantsByLiveConnection.remove(liveConnectionId);
-        gameMasterByLiveConnection.remove(liveConnectionId);
-        for (Long participant : participants) {
-            if (liveConnectionId.equals(currentByUser.get(participant))) {
-                currentByUser.remove(participant);
-                presenceService.setStatus(participant, idleStatus(participant));
-            }
+    // Ends the session if it's live: everyone in it gets ENDED and goes back to ONLINE / OFFLINE.
+    public synchronized void close(Long liveConnectionId) {
+        Set<Long> participants = participantsByLiveConnection.get(liveConnectionId);
+        if (participants == null && !gameMasterByLiveConnection.containsKey(liveConnectionId)) {
+            return;
         }
-        broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.ENDED, null, null));
+        end(liveConnectionId, participants == null ? new HashSet<>() : participants);
+    }
+
+    // copy, so callers never touch the live set outside the lock
+    public synchronized Set<Long> participantIds(Long liveConnectionId) {
+        return Set.copyOf(participantsByLiveConnection.getOrDefault(liveConnectionId, Set.of()));
     }
 
     private void leaveInternal(Long userId, Long liveConnectionId, boolean resetStatus) {

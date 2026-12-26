@@ -7,5 +7,6 @@ public record MapObjectItemDto(
         Integer widthInCells,
         Integer heightInCells,
         Double rotation,
-        Integer zIndex
+        Integer zIndex,
+        Boolean isLocked
 ) {}

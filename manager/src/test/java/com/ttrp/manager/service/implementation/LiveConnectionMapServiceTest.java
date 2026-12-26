@@ -8,6 +8,7 @@ import com.ttrp.manager.entity.LiveConnection;
 import com.ttrp.manager.entity.LiveConnectionMember;
 import com.ttrp.manager.entity.Monster;
 import com.ttrp.manager.entity.type.LiveConnectionRole;
+import com.ttrp.manager.exception.LiveConnectionException;
 import com.ttrp.manager.mapper.LiveConnectionMapper;
 import com.ttrp.manager.repository.CharacterRepository;
 import com.ttrp.manager.repository.LiveConnectionInviteRepository;
@@ -82,8 +83,8 @@ class LiveConnectionMapServiceTest {
 
         verify(liveConnectionInviteRepository).deleteAllByLiveConnectionId(20L);
         verify(liveConnectionMemberRepository).deleteAllByLiveConnectionId(20L);
-        verify(liveConnectionRepository).delete(connection);
-        verify(liveConnectionSessionService).endLiveConnection(20L);
+        verify(liveConnectionRepository).deleteById(20L);
+        verify(liveConnectionSessionService).close(20L);
     }
 
     @Test
@@ -97,12 +98,13 @@ class LiveConnectionMapServiceTest {
                 .thenReturn(Optional.of(membership));
 
         assertThatThrownBy(() -> service.deleteLiveConnection(2L, 20L))
-                .isInstanceOfSatisfying(ResponseStatusException.class, error ->
-                        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+                .isInstanceOfSatisfying(LiveConnectionException.class, error ->
+                        assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         verify(liveConnectionInviteRepository, never()).deleteAllByLiveConnectionId(20L);
         verify(liveConnectionRepository, never()).delete(any(LiveConnection.class));
-        verify(liveConnectionSessionService, never()).endLiveConnection(20L);
+        verify(liveConnectionRepository, never()).deleteById(20L);
+        verify(liveConnectionSessionService, never()).close(20L);
     }
 
     @Test

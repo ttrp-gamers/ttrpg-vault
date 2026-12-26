@@ -132,6 +132,7 @@ public class MapService implements IMapService {
                     .heightInCells(item.heightInCells() != null ? item.heightInCells() : 4)
                     .rotation(item.rotation() != null ? item.rotation() : 0.0)
                     .zIndex(item.zIndex() != null ? item.zIndex() : 0)
+                    .isLocked(item.isLocked())
                     .build();
 
             mapObjectsToSave.add(mapObject);

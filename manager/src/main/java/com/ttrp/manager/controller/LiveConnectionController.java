@@ -1,6 +1,7 @@
 package com.ttrp.manager.controller;
 
 import com.ttrp.manager.dto.liveConnection.CreateLiveConnectionRequest;
+import com.ttrp.manager.dto.liveConnection.LiveConnectionMemberResponse;
 import com.ttrp.manager.dto.liveConnection.LobbyMapState;
 import com.ttrp.manager.dto.liveConnection.LiveConnectionResponse;
 import com.ttrp.manager.dto.liveConnection.SelectLobbyMapRequest;
@@ -74,5 +75,13 @@ public class LiveConnectionController {
             @RequestBody LobbyMapState state
     ) {
         return ResponseEntity.ok(liveConnectionService.saveLobbyMapState(activeUser.id(), liveConnectionId, state));
+    }
+
+    @GetMapping("/{id}/participants")
+    public ResponseEntity<List<LiveConnectionMemberResponse>> listParticipants(
+            @CurrentUser UserIdentity activeUser,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(liveConnectionService.listParticipants(activeUser.id(), id));
     }
 }

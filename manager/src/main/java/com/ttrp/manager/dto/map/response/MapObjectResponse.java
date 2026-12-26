@@ -13,7 +13,8 @@ public record MapObjectResponse (
         Integer widthInCells,
         Integer heightInCells,
         Double rotation,
-        Integer zIndex
+        Integer zIndex,
+        Boolean isLocked
 ){}
 
 
