@@ -7,6 +7,7 @@ public record LiveConnectionEvent(Type type, Long userId, Object payload) {
         JOINED,
         LEFT,
         ENDED,
-        CHAT
+        CHAT,
+        MAP_STATE
     }
 }

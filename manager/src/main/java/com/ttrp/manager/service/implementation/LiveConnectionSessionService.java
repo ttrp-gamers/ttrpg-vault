@@ -101,6 +101,14 @@ public class LiveConnectionSessionService {
         return gameMasterByLiveConnection.containsKey(liveConnectionId);
     }
 
+    public synchronized void publishMapState(Long liveConnectionId, Long userId, Object state) {
+        broadcast(liveConnectionId, new LiveConnectionEvent(LiveConnectionEvent.Type.MAP_STATE, userId, state));
+    }
+
+    public synchronized void endLiveConnection(Long liveConnectionId) {
+        close(liveConnectionId);
+    }
+
     // Ends the session if it's live: everyone in it gets ENDED and goes back to ONLINE / OFFLINE.
     public synchronized void close(Long liveConnectionId) {
         Set<Long> participants = participantsByLiveConnection.get(liveConnectionId);

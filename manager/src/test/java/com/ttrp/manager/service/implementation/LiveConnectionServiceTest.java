@@ -10,6 +10,10 @@ import com.ttrp.manager.repository.LiveConnectionInviteRepository;
 import com.ttrp.manager.repository.LiveConnectionMemberRepository;
 import com.ttrp.manager.repository.LiveConnectionRepository;
 import com.ttrp.manager.repository.UserRepository;
+import com.ttrp.manager.repository.CharacterRepository;
+import com.ttrp.manager.repository.MonsterRepository;
+import com.ttrp.manager.repository.map.MapRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,13 +56,22 @@ class LiveConnectionServiceTest {
     private PresenceService presenceService;
     @Mock
     private LiveConnectionSessionService liveConnectionSessionService;
+    @Mock
+    private MapRepository mapRepository;
+    @Mock
+    private CharacterRepository characterRepository;
+    @Mock
+    private MonsterRepository monsterRepository;
+    @Mock
+    private ObjectMapper objectMapper;
 
     private LiveConnectionService service;
 
     @BeforeEach
     void setUp() {
         service = new LiveConnectionService(liveConnectionRepository, userRepository, liveConnectionMemberRepository,
-                liveConnectionInviteRepository, liveConnectionMapper, presenceService, liveConnectionSessionService);
+                liveConnectionInviteRepository, liveConnectionMapper, presenceService, liveConnectionSessionService,
+                mapRepository, characterRepository, monsterRepository, objectMapper);
     }
 
     private static LiveConnectionMember member(Long userId, String username, LiveConnectionRole role) {

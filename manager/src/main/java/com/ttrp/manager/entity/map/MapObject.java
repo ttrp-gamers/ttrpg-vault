@@ -47,6 +47,6 @@ public class MapObject {
     private Integer zIndex = 0;
 
     @Builder.Default
-    @Column(name = "isLocked", nullable = false)
+    @Column(name = "is_locked", nullable = false)
     private Boolean isLocked = false;
 }
